@@ -117,9 +117,29 @@
 }
 @container(max-width:370px){#iggcv header b{display:none}}
 @media print{#iggcv #igmap{display:none}}
+#iggcv header{position:sticky;top:0;z-index:12;flex-wrap:nowrap;gap:0;padding:5px 4%;box-shadow:0 3px 12px #001c2025}
+#iggcv header a{position:relative;min-width:44px;font-weight:500}
+#iggcv header a[aria-current]{color:var(--acid)}
+#iggcv header a[aria-current]::after{content:'';position:absolute;bottom:0;height:2px;background:var(--acid);width:100%}
+#iggcv header .home{font-size:20px;letter-spacing:-1px;color:var(--acid);font-weight:bold}
+#iggcv .home span{font-size:23px;letter-spacing:0}
+#iggcv :is(section,footer,.front,.cases,summary,button,select){scroll-margin-top:64px}
+@container(max-width:680px){
+#iggcv header{padding:4px 2%;font-size:13px}
+#iggcv header a.home{min-width:38px}
+#iggcv header .home b{display:none}
+#iggcv header button{min-width:44px}
+}
+@container(max-width:365px){#iggcv header{font-size:12px;padding-inline:1%}}
+#iggcv header a:hover{text-decoration:none;color:var(--acid)}
+#iggcv header a.home{min-width:44px}
+@container(max-width:370px){
+#iggcv header a[href="#igcareer"]{font-size:0}
+#iggcv header a[href="#igcareer"]:before{content:"CV";font-size:13px}
+}
 </style>
-<header><b>IGG</b><a href="#igcases"></a><a href="#igmap"></a><a href="#igcareer"></a><a href="#igcontact"></a><button id="iglang">EN</button></header>
-<div class="front">
+<header><a href="#igtop" class="home"><b>IGG</b><span aria-hidden="true">↑</span></a><a href="#igcases"></a><a href="#igmap"></a><a href="#igcareer"></a><a href="#igcontact"></a><button id="iglang">EN</button></header>
+<div class="front" id="igtop">
 <svg viewBox="0 0 540 430" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
 <defs>
 <linearGradient id="igsky" x2="0" y2="1"><stop stop-color="#176067"/><stop offset="1" stop-color="#b4d6b6"/></linearGradient>
@@ -226,7 +246,8 @@ const expanded=all('details').map(d=>d.open)
 root.lang=en?'en':'es'
 q('#iglang').textContent=t('EN','ES')
 q('#iglang').setAttribute('aria-label',t('Switch to English','Cambiar a español'))
-all('header a').forEach((a,i)=>a.textContent=t(['Proyectos','Mapa','Trayectoria','Contacto'],['Projects','Map','Experience','Contact'])[i])
+q('.home').setAttribute('aria-label',t('Volver al inicio','Back to top'))
+all('header a:not(.home)').forEach((a,i)=>a.textContent=t(['Proyectos','Mapa','Trayectoria','Contacto'],['Projects','Map','Experience','Contact'])[i])
 q('.front p').textContent=t('Director de proyectos de remediación ambiental y respuesta a derrames','Project Director for Environmental Remediation and Oil Spill Response')
 q('.front small').textContent='Quito, Ecuador   /   '+t('Operaciones de campo','Field operations')
 all('.actions a').forEach((a,i)=>a.textContent=i?t('Ver experiencia ↓','Experience ↓'):t('Explorar proyectos ↘','Explore projects ↘'))
@@ -281,6 +302,20 @@ window.openai?.setWidgetState?.({modelContent:null,privateContent:{en,current,ch
 function restore(s){let v=s?.privateContent;if(v&&[0,1,2,3].includes(v.current)){en=!!v.en;current=v.current;if(Number.isInteger(v.chosen)&&work[v.chosen])chosen=v.chosen}draw()}
 restore(window.openai?.widgetState)
 window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState))
+const links=all('header a:not(.home)')
+function updateBar(){
+const edge=q('header').getBoundingClientRect().bottom+24
+let active=''
+for(const link of links)if(q(link.hash).getBoundingClientRect().top<=edge)active=link.hash
+if(q('footer').getBoundingClientRect().bottom<=Math.min(window.innerHeight,root.parentElement.getBoundingClientRect().bottom)+1)active='#igcontact'
+for(const link of links){
+if(link.hash===active)link.setAttribute('aria-current','location')
+else link.removeAttribute('aria-current')
+}
+}
+window.addEventListener('scroll',updateBar,{capture:true,passive:true})
+new ResizeObserver(updateBar).observe(root)
+updateBar()
 let saved=[]
 window.addEventListener('beforeprint',()=>{saved=all('details').map(d=>d.open);all('details').forEach(d=>d.open=true)})
 window.addEventListener('afterprint',()=>all('details').forEach((d,i)=>d.open=saved[i]))
